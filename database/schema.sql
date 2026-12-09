@@ -1,0 +1,202 @@
+CREATE DATABASE IF NOT EXISTS cosmetics_ecommerce CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+USE cosmetics_ecommerce;
+
+CREATE TABLE IF NOT EXISTS users (
+  id BIGINT UNSIGNED PRIMARY KEY AUTO_INCREMENT,
+  name VARCHAR(120) NOT NULL,
+  email VARCHAR(180) NULL,
+  phone VARCHAR(20) NULL,
+  password_hash VARCHAR(255) NOT NULL,
+  role ENUM('customer','admin','staff') NOT NULL DEFAULT 'customer',
+  is_active BOOLEAN NOT NULL DEFAULT TRUE,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_users_email (email),
+  UNIQUE KEY uq_users_phone (phone)
+);
+
+CREATE TABLE IF NOT EXISTS categories (
+  id INT UNSIGNED PRIMARY KEY AUTO_INCREMENT,
+  name VARCHAR(80) NOT NULL,
+  slug VARCHAR(100) NOT NULL,
+  image VARCHAR(500) NULL,
+  is_active BOOLEAN NOT NULL DEFAULT TRUE,
+  sort_order INT NOT NULL DEFAULT 0,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_categories_slug (slug)
+);
+
+CREATE TABLE IF NOT EXISTS subcategories (
+  id INT UNSIGNED PRIMARY KEY AUTO_INCREMENT,
+  category_id INT UNSIGNED NOT NULL,
+  name VARCHAR(80) NOT NULL,
+  slug VARCHAR(100) NOT NULL,
+  sort_order INT NOT NULL DEFAULT 0,
+  FOREIGN KEY (category_id) REFERENCES categories(id) ON DELETE CASCADE,
+  UNIQUE KEY uq_category_subcategory (category_id, slug)
+);
+
+CREATE TABLE IF NOT EXISTS products (
+  id BIGINT UNSIGNED PRIMARY KEY AUTO_INCREMENT,
+  category_id INT UNSIGNED NOT NULL,
+  subcategory_id INT UNSIGNED NULL,
+  name VARCHAR(180) NOT NULL,
+  slug VARCHAR(220) NOT NULL,
+  description TEXT NOT NULL,
+  ingredients TEXT NULL,
+  usage TEXT NULL,
+  price DECIMAL(10,2) NOT NULL,
+  original_price DECIMAL(10,2) NULL,
+  stock INT UNSIGNED NOT NULL DEFAULT 0,
+  rating DECIMAL(2,1) NOT NULL DEFAULT 0,
+  review_count INT UNSIGNED NOT NULL DEFAULT 0,
+  badge VARCHAR(60) NULL,
+  is_featured BOOLEAN NOT NULL DEFAULT FALSE,
+  is_new BOOLEAN NOT NULL DEFAULT FALSE,
+  is_active BOOLEAN NOT NULL DEFAULT TRUE,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  FOREIGN KEY (category_id) REFERENCES categories(id),
+  FOREIGN KEY (subcategory_id) REFERENCES subcategories(id),
+  UNIQUE KEY uq_products_slug (slug),
+  INDEX idx_products_category (category_id),
+  INDEX idx_products_price (price)
+);
+
+CREATE TABLE IF NOT EXISTS product_variants (
+  id BIGINT UNSIGNED PRIMARY KEY AUTO_INCREMENT,
+  product_id BIGINT UNSIGNED NOT NULL,
+  code VARCHAR(100) NOT NULL,
+  name VARCHAR(120) NOT NULL,
+  label VARCHAR(120) NOT NULL,
+  price_delta DECIMAL(10,2) NOT NULL DEFAULT 0,
+  available BOOLEAN NOT NULL DEFAULT TRUE,
+  sort_order INT NOT NULL DEFAULT 0,
+  FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE CASCADE,
+  UNIQUE KEY uq_variant_code (product_id, code)
+);
+
+CREATE TABLE IF NOT EXISTS product_images (
+  id BIGINT UNSIGNED PRIMARY KEY AUTO_INCREMENT,
+  product_id BIGINT UNSIGNED NOT NULL,
+  url VARCHAR(500) NOT NULL,
+  alt_text VARCHAR(180) NULL,
+  sort_order INT NOT NULL DEFAULT 0,
+  FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE CASCADE,
+  INDEX idx_product_images (product_id, sort_order)
+);
+
+CREATE TABLE IF NOT EXISTS concerns (
+  id INT UNSIGNED PRIMARY KEY AUTO_INCREMENT,
+  name VARCHAR(100) NOT NULL,
+  slug VARCHAR(120) NOT NULL,
+  UNIQUE KEY uq_concerns_slug (slug)
+);
+
+CREATE TABLE IF NOT EXISTS product_concerns (
+  product_id BIGINT UNSIGNED NOT NULL,
+  concern_id INT UNSIGNED NOT NULL,
+  PRIMARY KEY (product_id, concern_id),
+  FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE CASCADE,
+  FOREIGN KEY (concern_id) REFERENCES concerns(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS homepage_banners (
+  id INT UNSIGNED PRIMARY KEY AUTO_INCREMENT,
+  title VARCHAR(180) NOT NULL,
+  subtitle VARCHAR(500) NULL,
+  image VARCHAR(500) NULL,
+  link_url VARCHAR(500) NULL,
+  sort_order INT NOT NULL DEFAULT 0,
+  is_active BOOLEAN NOT NULL DEFAULT TRUE
+);
+
+CREATE TABLE IF NOT EXISTS external_catalogues (
+  id INT UNSIGNED PRIMARY KEY AUTO_INCREMENT,
+  name VARCHAR(120) NOT NULL,
+  url VARCHAR(1000) NOT NULL,
+  is_active BOOLEAN NOT NULL DEFAULT TRUE,
+  sort_order INT NOT NULL DEFAULT 0,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS customer_addresses (
+  id BIGINT UNSIGNED PRIMARY KEY AUTO_INCREMENT,
+  user_id BIGINT UNSIGNED NOT NULL,
+  full_name VARCHAR(120) NOT NULL,
+  phone VARCHAR(20) NOT NULL,
+  email VARCHAR(180) NULL,
+  address_line TEXT NOT NULL,
+  city VARCHAR(100) NOT NULL,
+  state VARCHAR(100) NOT NULL,
+  pin_code VARCHAR(12) NOT NULL,
+  is_default BOOLEAN NOT NULL DEFAULT FALSE,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+  INDEX idx_address_user (user_id)
+);
+
+CREATE TABLE IF NOT EXISTS carts (
+  id BIGINT UNSIGNED PRIMARY KEY AUTO_INCREMENT,
+  user_id BIGINT UNSIGNED NULL,
+  session_key VARCHAR(100) NULL,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+  UNIQUE KEY uq_user_cart (user_id),
+  UNIQUE KEY uq_session_cart (session_key)
+);
+
+CREATE TABLE IF NOT EXISTS cart_items (
+  cart_id BIGINT UNSIGNED NOT NULL,
+  product_id BIGINT UNSIGNED NOT NULL,
+  variant_id BIGINT UNSIGNED NOT NULL,
+  quantity INT UNSIGNED NOT NULL,
+  PRIMARY KEY (cart_id, product_id, variant_id),
+  FOREIGN KEY (cart_id) REFERENCES carts(id) ON DELETE CASCADE,
+  FOREIGN KEY (product_id) REFERENCES products(id),
+  FOREIGN KEY (variant_id) REFERENCES product_variants(id),
+  CONSTRAINT chk_cart_quantity CHECK (quantity > 0)
+);
+
+CREATE TABLE IF NOT EXISTS store_settings (
+  setting_key VARCHAR(100) PRIMARY KEY,
+  setting_value TEXT NULL,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS orders (
+  id BIGINT UNSIGNED PRIMARY KEY AUTO_INCREMENT,
+  order_number VARCHAR(40) NOT NULL,
+  user_id BIGINT UNSIGNED NULL,
+  status ENUM('received','processing','shipped','delivered','cancelled') NOT NULL DEFAULT 'received',
+  full_name VARCHAR(120) NOT NULL,
+  phone VARCHAR(20) NOT NULL,
+  email VARCHAR(180) NULL,
+  address_line TEXT NOT NULL,
+  city VARCHAR(100) NOT NULL,
+  state VARCHAR(100) NOT NULL,
+  pin_code VARCHAR(12) NOT NULL,
+  subtotal DECIMAL(10,2) NOT NULL,
+  delivery_charge DECIMAL(10,2) NOT NULL DEFAULT 0,
+  total DECIMAL(10,2) NOT NULL,
+  whatsapp_url TEXT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL,
+  UNIQUE KEY uq_order_number (order_number)
+);
+
+CREATE TABLE IF NOT EXISTS order_items (
+  id BIGINT UNSIGNED PRIMARY KEY AUTO_INCREMENT,
+  order_id BIGINT UNSIGNED NOT NULL,
+  product_id BIGINT UNSIGNED NULL,
+  variant_id BIGINT UNSIGNED NULL,
+  product_name VARCHAR(180) NOT NULL,
+  variant_name VARCHAR(120) NOT NULL,
+  unit_price DECIMAL(10,2) NOT NULL,
+  quantity INT UNSIGNED NOT NULL,
+  line_total DECIMAL(10,2) NOT NULL,
+  FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE CASCADE,
+  FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE SET NULL,
+  FOREIGN KEY (variant_id) REFERENCES product_variants(id) ON DELETE SET NULL
+);

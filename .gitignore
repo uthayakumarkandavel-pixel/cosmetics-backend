@@ -1,0 +1,38 @@
+# Dependencies and generated output
+node_modules/
+dist/
+build/
+coverage/
+.cache/
+
+# Local environment and secrets
+.env
+.env.*
+!.env.example
+secrets/
+*.pem
+*.key
+
+# Logs and temporary files
+*.log
+npm-debug.log*
+yarn-error.log*
+tmp/
+
+# Database exports and backups (schema.sql and seed.sql are source files)
+dumps/
+database/backups/
+*.dump
+*.dump.sql
+*.sql.gz
+*.backup.sql
+*.sql.bak
+*.bak
+*.db
+*.sqlite
+*.sqlite3
+
+# Editors and operating systems
+.idea/
+.DS_Store
+Thumbs.db
