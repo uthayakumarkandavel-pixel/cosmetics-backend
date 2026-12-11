@@ -36,3 +36,6 @@ database/backups/
 .idea/
 .DS_Store
 Thumbs.db
+
+# Locally uploaded images
+uploads/

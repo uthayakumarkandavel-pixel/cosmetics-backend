@@ -1,0 +1,8 @@
+node_modules/
+.cache/
+coverage/
+uploads/
+tmp/
+database/backups/
+dumps/
+.env*

@@ -1,13 +1,18 @@
 {
   "name": "backend",
   "version": "1.0.0",
-  "main": "index.js",
+  "main": "src/server.js",
   "scripts": {
     "start": "node src/server.js",
     "dev": "node --watch src/server.js",
     "setup:db": "node scripts/setup-database.js",
     "smoke": "node test/api-smoke.js",
-    "test": "node --test test/api.test.js test/catalogService.test.js test/whatsapp.test.js"
+    "test": "node --test test/api.test.js test/catalogService.test.js test/whatsapp.test.js test/transactions.test.js",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "seed:db": "node scripts/setup-database.js --seed",
+    "migrate:db": "node scripts/setup-database.js --migrate-only",
+    "test:mysql": "node test/api-mysql.js"
   },
   "keywords": [],
   "author": "",
@@ -23,6 +28,13 @@
     "helmet": "^8.3.1",
     "jsonwebtoken": "^9.0.3",
     "morgan": "^1.12.1",
-    "mysql2": "^3.26.4"
+    "mysql2": "^3.26.4",
+    "sharp": "0.35.6"
+  },
+  "devDependencies": {
+    "prettier": "3.10.2"
+  },
+  "engines": {
+    "node": ">=20.9.0"
   }
 }

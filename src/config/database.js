@@ -1,21 +1,20 @@
 const mysql = require('mysql2/promise');
+const { connectionOptions } = require('./mysqlOptions');
 
 const pool = mysql.createPool({
-  host: process.env.DB_HOST || '127.0.0.1',
-  port: Number(process.env.DB_PORT || 3306),
-  user: process.env.DB_USER,
-  password: process.env.DB_PASSWORD,
+  ...connectionOptions(),
   database: process.env.DB_NAME,
   waitForConnections: true,
   connectionLimit: Number(process.env.DB_CONNECTION_LIMIT || 10),
-  queueLimit: 0,
+  queueLimit: 100,
+  connectTimeout: 5000,
   decimalNumbers: true,
 });
 
 async function testConnection() {
   const connection = await pool.getConnection();
   try {
-    await connection.ping();
+    await connection.query('SELECT 1 FROM store_settings LIMIT 1');
   } finally {
     connection.release();
   }

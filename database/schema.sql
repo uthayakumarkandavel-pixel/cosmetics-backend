@@ -1,6 +1,3 @@
-CREATE DATABASE IF NOT EXISTS cosmetics_ecommerce CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-USE cosmetics_ecommerce;
-
 CREATE TABLE IF NOT EXISTS users (
   id BIGINT UNSIGNED PRIMARY KEY AUTO_INCREMENT,
   name VARCHAR(120) NOT NULL,
@@ -33,6 +30,7 @@ CREATE TABLE IF NOT EXISTS subcategories (
   slug VARCHAR(100) NOT NULL,
   sort_order INT NOT NULL DEFAULT 0,
   FOREIGN KEY (category_id) REFERENCES categories(id) ON DELETE CASCADE,
+  is_active BOOLEAN NOT NULL DEFAULT TRUE,
   UNIQUE KEY uq_category_subcategory (category_id, slug)
 );
 
@@ -44,13 +42,16 @@ CREATE TABLE IF NOT EXISTS products (
   slug VARCHAR(220) NOT NULL,
   description TEXT NOT NULL,
   ingredients TEXT NULL,
-  usage TEXT NULL,
+  `usage` TEXT NULL,
   price DECIMAL(10,2) NOT NULL,
   original_price DECIMAL(10,2) NULL,
   stock INT UNSIGNED NOT NULL DEFAULT 0,
   rating DECIMAL(2,1) NOT NULL DEFAULT 0,
   review_count INT UNSIGNED NOT NULL DEFAULT 0,
   badge VARCHAR(60) NULL,
+  is_bestseller BOOLEAN NOT NULL DEFAULT FALSE,
+  is_approved BOOLEAN NOT NULL DEFAULT FALSE,
+  is_demo BOOLEAN NOT NULL DEFAULT FALSE,
   is_featured BOOLEAN NOT NULL DEFAULT FALSE,
   is_new BOOLEAN NOT NULL DEFAULT FALSE,
   is_active BOOLEAN NOT NULL DEFAULT TRUE,
@@ -76,13 +77,25 @@ CREATE TABLE IF NOT EXISTS product_variants (
   UNIQUE KEY uq_variant_code (product_id, code)
 );
 
+CREATE TABLE IF NOT EXISTS image_assets (
+  id BIGINT UNSIGNED PRIMARY KEY AUTO_INCREMENT,
+  filename VARCHAR(80) CHARACTER SET ascii COLLATE ascii_bin NOT NULL UNIQUE,
+  mime_type VARCHAR(64) CHARACTER SET ascii NOT NULL,
+  byte_size INT UNSIGNED NOT NULL,
+  sha256 BINARY(32) NOT NULL UNIQUE,
+  image_data LONGBLOB NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS product_images (
   id BIGINT UNSIGNED PRIMARY KEY AUTO_INCREMENT,
   product_id BIGINT UNSIGNED NOT NULL,
-  url VARCHAR(500) NOT NULL,
+  asset_id BIGINT UNSIGNED NULL,
+  url VARCHAR(500) NULL,
   alt_text VARCHAR(180) NULL,
   sort_order INT NOT NULL DEFAULT 0,
   FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE CASCADE,
+  CONSTRAINT fk_product_images_asset FOREIGN KEY (asset_id) REFERENCES image_assets(id),
+  UNIQUE KEY uq_product_images_asset (product_id, asset_id),
   INDEX idx_product_images (product_id, sort_order)
 );
 
@@ -90,6 +103,8 @@ CREATE TABLE IF NOT EXISTS concerns (
   id INT UNSIGNED PRIMARY KEY AUTO_INCREMENT,
   name VARCHAR(100) NOT NULL,
   slug VARCHAR(120) NOT NULL,
+  image VARCHAR(500) NULL,
+  description VARCHAR(500) NULL,
   UNIQUE KEY uq_concerns_slug (slug)
 );
 
@@ -183,6 +198,8 @@ CREATE TABLE IF NOT EXISTS orders (
   whatsapp_url TEXT NULL,
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL,
+  request_key CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NULL,
+  UNIQUE KEY uq_orders_request (request_key),
   UNIQUE KEY uq_order_number (order_number)
 );
 

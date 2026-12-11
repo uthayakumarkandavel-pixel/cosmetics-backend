@@ -1,118 +1,36 @@
 # Velora API
 
-Express.js + MySQL REST API for the Angular cosmetics storefront.
+CommonJS Express 5 API backed by MySQL for the Angular cosmetics storefront and admin panel. The development API is at `http://localhost:5000/api` and also accepts `/api/v1`. Angular development runs at `http://localhost:4200`.
 
-## Setup
+## Run locally
 
-1. Copy `.env.example` to `.env` and set local database credentials and a unique JWT secret.
-2. Create or confirm the MySQL database credentials.
-3. Run `npm ci`.
-4. Run `npm run setup:db`.
-5. Run `npm start`.
+1. Use Node.js 20.9 or later and MySQL 8.0.16 or later.
+2. Copy `.env.example` to `.env`. Set your MySQL credentials, a database name, a random JWT secret, and unique initial admin credentials. Generate a secret with `node -p "require('node:crypto').randomBytes(48).toString('hex')"`.
+3. Install dependencies and initialize the schema.
 
-Use MySQL 8.0.16 or later. Replace the JWT and initial admin placeholders in `.env`; the server refuses the example JWT placeholder. Guest cart requests must include a stable, random `x-session-key`; authenticated cart requests use the account token instead.
-
-The API listens on `http://localhost:5000` by default. Set `CORS_ORIGIN` to the frontend origin (default `http://localhost:4200`). The Angular app uses `http://localhost:5000/api`; `/api/v1` remains available for compatibility.
-
-## Response format
-
-Successful responses use:
-
-```json
-{ "success": true, "data": {} }
+```sh
+npm ci
+npm run setup:db
+npm start
 ```
 
-Validation and server errors use:
+`npm run seed:db` optionally loads the existing demo data into an empty development database. For verification, use a separate `DB_NAME` from your store. `npm run dev` starts the watch process. `npm test` runs automated tests. Run `npm run smoke` while the API is running to check health and public catalogue reads.
 
-```json
-{ "success": false, "message": "...", "errors": [] }
-```
+For a client review, set `DEMO_CATALOG_ENABLED=true` in the local backend environment and restart Express. Demo mode serves only active products marked `products.is_demo` and skips product approval for those records. Set the flag to `false` and restart to serve only active, approved client products. Production always uses the client catalogue.
 
-## Public endpoints
+Development requires `DB_HOST=127.0.0.1` and allows automatic RSA public-key retrieval when neither TLS nor a pinned key is configured. Production requires verified TLS (`DB_SSL=true`, with `DB_SSL_CA` for a private CA) or a trusted RSA public key pinned with `DB_SERVER_PUBLIC_KEY`.
 
-- `GET /health`
-- `GET /api/v1/catalog/categories`
-- `GET /api/v1/catalog/products`
-- `GET /api/v1/catalog/products/:identifier`
-- `GET /api/v1/catalog/banners`
-- `GET /api/v1/catalog/external-catalogues`
-- `GET /api/v1/settings/whatsapp`
-- `POST /api/v1/auth/register`
-- `POST /api/v1/auth/login`
-- `GET /api/v1/cart`
-- `POST /api/v1/cart/items`
-- `PUT /api/v1/cart/items/:productId/:variantId`
-- `DELETE /api/v1/cart/items/:productId/:variantId`
-- `DELETE /api/v1/cart`
-- `POST /api/v1/orders`
+Set the store WhatsApp number and delivery policy through the admin settings before accepting orders. Delivery and free-delivery limits default to zero in an unconfigured database. A zero free-delivery minimum applies free delivery to all orders. Set a positive minimum to charge for orders below it. Checkout calculates the final amount and returns a WhatsApp URL for the customer to open. Payment confirmation and GPay instructions are handled manually.
 
-## Protected endpoints
+For the full database-backed API journey, point the environment at a disposable schema named `velora_integration_<suffix>`, run `npm run setup:db`, then `npm run test:mysql`. The test creates isolated fixtures and leaves them in that disposable schema for inspection.
 
-Send `Authorization: Bearer <token>`.
+## Production deployment and maintenance
 
-- `GET /api/v1/addresses`
-- `POST /api/v1/addresses`
-- `PUT /api/v1/addresses/:id`
-- `DELETE /api/v1/addresses/:id`
-- `GET /api/v1/orders/history`
-- `GET /api/v1/orders/:id`
-- `GET /api/v1/orders/admin/all` - admin/staff
-- `POST /api/v1/catalog/admin/products` - admin/staff
-- `PUT /api/v1/catalog/admin/products/:id` - admin/staff
-- `DELETE /api/v1/catalog/admin/products/:id` - admin
-- `POST /api/v1/catalog/admin/categories` - admin/staff
-- `POST /api/v1/catalog/admin/banners` - admin/staff
-- `GET /api/v1/catalog/admin/external-catalogues` - admin/staff
-- `POST /api/v1/catalog/admin/external-catalogues` - admin/staff
-- `PUT /api/v1/catalog/admin/external-catalogues/:id` - admin/staff
-- `DELETE /api/v1/catalog/admin/external-catalogues/:id` - admin
-- `PUT /api/v1/settings/whatsapp` - admin
+- Set `NODE_ENV=production`, a unique JWT secret, dedicated MySQL credentials, and explicit HTTPS origins in `CORS_ORIGIN`. Set `PORT` for the deployment. Keep admin provisioning and database migration credentials in the deployment secret store. Run the service behind HTTPS.
+- Use a migration account with the required DDL privileges. The runtime account needs data access on the store schema. Use `npm run migrate:db` for schema-only upgrades. `npm run setup:db` also provisions the specified initial admin if the email is unused. It preserves existing passwords, roles and account states.
+- Before deploying an upgrade, take a MySQL backup and verify that it can be restored to a separate schema. Back up uploaded images with the database. Run migrations during a maintenance window when needed since MySQL DDL may lock tables. Schema upgrades are additive and check whether each column or index has already been applied.
+- Image bytes and metadata live in MySQL in `image_assets`. Include that table in database backups. Product galleries reference assets via `product_images.asset_id`. The API serves image bytes at `/uploads`. Set `IMAGE_PUBLIC_BASE_URL` only if that mount uses a separate public origin or proxy path.
+- Monitor `GET /health` for database failures. Configure the process supervisor to allow at least ten seconds for graceful shutdown.
+- If a trusted reverse proxy terminates HTTPS, set `TRUST_PROXY_HOPS` to the exact number of proxy hops before relying on per-client rate limits behind the proxy.
 
-## Sample requests
-
-Register:
-
-```bash
-curl -X POST http://localhost:5000/api/auth/register \
-  -H "Content-Type: application/json" \
-  -d '{"name":"Demo Customer","email":"customer@example.com","phone":"9876543210","password":"Password123"}'
-```
-
-Login:
-
-```bash
-curl -X POST http://localhost:5000/api/auth/login \
-  -H "Content-Type: application/json" \
-  -d '{"identifier":"customer@example.com","password":"Password123"}'
-```
-
-Filter products:
-
-```bash
-curl "http://localhost:5000/api/catalog/products?category=Makeup&sort=price-low"
-```
-
-Add cart item:
-
-```bash
-curl -X POST http://localhost:5000/api/cart/items \
-  -H "Content-Type: application/json" \
-  -H "x-session-key: demo-session-001" \
-  -d '{"productId":1,"variantId":"rosewood","quantity":1}'
-```
-
-For authenticated customers, send `Authorization: Bearer <accessToken>` instead of `x-session-key`.
-
-Create order:
-
-```bash
-curl -X POST http://localhost:5000/api/orders \
-  -H "Content-Type: application/json" \
-  -d '{"fullName":"Demo Customer","phone":"9876543210","email":"customer@example.com","address":"123 Demo Street","city":"Mumbai","state":"Maharashtra","pinCode":"400001","items":[{"productId":1,"variantId":"rosewood","quantity":1}]}'
-```
-
-## Database setup
-
-The normalized schema is in `database/schema.sql`. Seed catalogue and configuration data are in `database/seed.sql`. `npm run setup:db` imports both through mysql2.
-
-The setup script creates the initial admin using `ADMIN_NAME`, `ADMIN_EMAIL`, and `ADMIN_PASSWORD` from `.env`. No administrator credential is stored in the repository seed file.
+See [API documentation](API_DOCUMENTATION.md) and [project status](PROJECT_STATUS.md).
