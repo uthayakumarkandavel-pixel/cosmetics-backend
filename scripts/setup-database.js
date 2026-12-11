@@ -78,6 +78,7 @@ async function main() {
     const [[lock]] = await connection.execute('SELECT GET_LOCK(?,15) AS acquired', [lockName]);
     if (!lock.acquired) throw new Error('Database setup is already running');
     await runFile(connection, 'schema.sql');
+    await runFile(connection, 'auth-sessions.sql');
     await migrate(connection);
     if (seed) {
       await connection.beginTransaction();

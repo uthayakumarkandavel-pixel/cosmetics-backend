@@ -1,7 +1,7 @@
 const express = require('express');
 const { body, param, query, header } = require('express-validator');
 const validate = require('../middleware/validate');
-const { authenticate, optionalAuthenticate, authorize } = require('../middleware/auth');
+const { authenticate, authorize } = require('../middleware/auth');
 const orders = require('../services/orderService');
 const router = express.Router();
 
@@ -23,11 +23,11 @@ const checkoutValidation = [
     .matches(/^[A-Za-z0-9_-]{16,100}$/),
   validate,
 ];
-router.post('/', optionalAuthenticate, checkoutValidation, async (req, res, next) => {
+router.post('/', authenticate, checkoutValidation, async (req, res, next) => {
   try {
     res.status(201).json({
       success: true,
-      data: await orders.createOrder(req.user?.sub || null, req.body, {
+      data: await orders.createOrder(req.user.sub, req.body, {
         sessionKey: req.get('x-session-key'),
         idempotencyKey: req.get('idempotency-key'),
       }),

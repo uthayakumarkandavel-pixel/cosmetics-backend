@@ -34,12 +34,16 @@ Creates ordinarily return 201. Deletes return 204 where indicated. List endpoint
 
 ## Authentication and roles
 
-Send `Authorization: Bearer <accessToken>`. The API checks the current role and account status on authenticated requests. Registration always creates a customer. The login response shape is shared by customer, staff and admin accounts.
+Send `Authorization: Bearer <accessToken>`. The API checks the current role and account status on authenticated requests. Registration always creates a customer. For customer registration and login, the bearer token expires after 15 minutes by default. The API also sends a persistent, Secure, HttpOnly, SameSite=Lax refresh cookie. Use HTTPS and a same-site frontend and API. Refresh rotates the cookie without extending the 30-day session expiry. Logout revokes the current session and clears the browser cookie. Apply the session table with the backend database migration before deployment.
 
 | Method | Path             | Body                                                                     |
 | ------ | ---------------- | ------------------------------------------------------------------------ |
-| POST   | `/auth/register` | `name`, `password`, and at least one of `email` or Indian mobile `phone` |
+| POST   | `/auth/register` | `name`, `email`, Indian mobile `phone`, and `password` |
 | POST   | `/auth/login`    | `identifier` containing email or phone, and `password`                   |
+| POST   | `/auth/refresh` | Browser refresh cookie. Returns a new customer access token. |
+| POST   | `/auth/logout` | Revokes the current customer session. Returns 204. |
+| GET    | `/auth/profile` | Customer bearer token. Returns the current profile. |
+| PATCH  | `/auth/profile` | Customer bearer token and `name`. Changing email or phone requires `currentPassword`. |
 
 ```json
 {
@@ -49,7 +53,7 @@ Send `Authorization: Bearer <accessToken>`. The API checks the current role and 
       "id": 12,
       "name": "Sample Customer",
       "email": "customer@example.org",
-      "phone": null,
+      "phone": "9876543210",
       "role": "customer"
     },
     "accessToken": "<accessToken>"
@@ -79,7 +83,7 @@ Send `Authorization: Bearer <accessToken>`. The API checks the current role and 
 | DELETE | `/cart/items/:productId/:variantId` | Removes the line and returns the cart snapshot.                                                          |
 | DELETE | `/cart`                             | Clears the cart and returns 204.                                                                         |
 | POST   | `/cart/merge`                       | Bearer token and guest session key. Returns the merged cart.                                             |
-| POST   | `/orders`                           | Guest or authenticated checkout.                                                                         |
+| POST   | `/orders`                           | Authenticated checkout.                                                                         |
 | GET    | `/orders/history`                   | Authenticated. Lists orders belonging to the account.                                                    |
 | GET    | `/orders/:id`                       | Authenticated. Customer sees owned order only. Staff and admin may read any order.                       |
 
