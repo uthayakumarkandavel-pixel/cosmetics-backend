@@ -37,7 +37,20 @@ async function storeImage(connection, image) {
 
 function managedFilename(url) {
   const prefix = [`${publicBase}/`, '/uploads/'].find((base) => url.startsWith(base));
-  return prefix ? url.slice(prefix.length) : null;
+  if (prefix) return url.slice(prefix.length);
+
+  // Resolve legacy local upload references using the active public image base.
+  if (!URL.canParse(url)) return null;
+  const legacy = new URL(url);
+  if (
+    !['http:', 'https:'].includes(legacy.protocol) ||
+    !['localhost', '127.0.0.1', '[::1]'].includes(legacy.hostname) ||
+    !legacy.pathname.startsWith('/uploads/') ||
+    legacy.search ||
+    legacy.hash
+  )
+    return null;
+  return legacy.pathname.slice('/uploads/'.length);
 }
 
 async function findAsset(connection, filename) {
@@ -53,7 +66,7 @@ async function availableImage(value) {
   if (!url) return null;
   const filename = managedFilename(url);
   if (filename === null) return url;
-  return (await findAsset(pool, filename)) ? url : null;
+  return (await findAsset(pool, filename)) ? `${publicBase}/${filename}` : null;
 }
 
 module.exports = {

@@ -28,7 +28,11 @@ async function readSettings(connection = pool) {
   const result = Object.fromEntries(
     Object.entries(keys).map(([key, column]) => [key, values[column] ?? '']),
   );
-  result.whatsappNumber ||= process.env.WHATSAPP_NUMBER || '';
+  result.whatsappNumber =
+    process.env.WHATSAPP_STORE_NUMBER?.trim() ||
+    result.whatsappNumber?.trim() ||
+    process.env.WHATSAPP_NUMBER?.trim() ||
+    '';
   result.deliveryCharge = Number(result.deliveryCharge);
   result.freeDeliveryMinimum = Number(result.freeDeliveryMinimum);
   result.externalCataloguesEnabled = result.externalCataloguesEnabled !== 'false';

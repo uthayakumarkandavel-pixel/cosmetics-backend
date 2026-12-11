@@ -54,6 +54,14 @@ async function createOrder(userId, data, { sessionKey, idempotencyKey } = {}) {
   if (!requested.size) fail(422, 'At least one order item is required');
   try {
     return await transaction(async (connection) => {
+      const settings = await readSettings(connection);
+      const number = settings.whatsappNumber.replace(/^\+/, '');
+      if (!/^[1-9]\d{7,14}$/.test(number))
+        fail(
+          503,
+          'Checkout is unavailable because the store WhatsApp number is not configured correctly.',
+        );
+
       const cartId =
         userId || sessionKey ? await getCartIdentity(userId, sessionKey, connection) : null;
       const [order] = await connection.execute(
@@ -101,7 +109,6 @@ async function createOrder(userId, data, { sessionKey, idempotencyKey } = {}) {
       }
 
       const subtotalCents = items.reduce((sum, item) => sum + Math.round(item.lineTotal * 100), 0);
-      const settings = await readSettings(connection);
       const deliveryCents =
         subtotalCents >= Math.round(settings.freeDeliveryMinimum * 100)
           ? 0
@@ -112,7 +119,6 @@ async function createOrder(userId, data, { sessionKey, idempotencyKey } = {}) {
       const subtotal = subtotalCents / 100;
       const deliveryCharge = deliveryCents / 100;
       const total = totalCents / 100;
-      const number = settings.whatsappNumber.replace(/\D/g, '');
       const message = buildWhatsAppMessage(
         { ...data, orderNumber, subtotal, deliveryCharge, total },
         items,

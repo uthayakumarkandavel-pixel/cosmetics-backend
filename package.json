@@ -12,7 +12,8 @@
     "format:check": "prettier --check .",
     "seed:db": "node scripts/setup-database.js --seed",
     "migrate:db": "node scripts/setup-database.js --migrate-only",
-    "test:mysql": "node test/api-mysql.js"
+    "test:mysql": "node test/api-mysql.js",
+    "import:demo-images": "node scripts/import-demo-images.js"
   },
   "keywords": [],
   "author": "",

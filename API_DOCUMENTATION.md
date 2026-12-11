@@ -83,7 +83,7 @@ Send `Authorization: Bearer <accessToken>`. The API checks the current role and 
 | DELETE | `/cart/items/:productId/:variantId` | Removes the line and returns the cart snapshot.                                                          |
 | DELETE | `/cart`                             | Clears the cart and returns 204.                                                                         |
 | POST   | `/cart/merge`                       | Bearer token and guest session key. Returns the merged cart.                                             |
-| POST   | `/orders`                           | Authenticated checkout.                                                                         |
+| POST   | `/orders`                           | Authenticated checkout. Returns 503 when the store WhatsApp recipient is missing or invalid; no order or stock update occurs.                                                                         |
 | GET    | `/orders/history`                   | Authenticated. Lists orders belonging to the account.                                                    |
 | GET    | `/orders/:id`                       | Authenticated. Customer sees owned order only. Staff and admin may read any order.                       |
 
@@ -120,7 +120,7 @@ Address and checkout example. Omit `items` for address requests, and optionally 
 }
 ```
 
-Checkout prices come from the catalogue and store settings. Successful checkout deducts stock and removes purchased quantities from the signed-in cart or the guest cart identified by `X-Session-Key`. An optional `Idempotency-Key` with 16–100 URL-safe characters can be reused to retry the same checkout. Generate a fresh random key for a new checkout. Guest retries should send the same guest session key. A successful response includes `id`, `orderNumber`, `status`, delivery/contact fields, `subtotal`, `deliveryCharge`, `total`, `whatsappUrl`, `createdAt`, and persisted `items`. The URL opens a WhatsApp draft and does not send a message or record payment.
+Checkout prices come from the catalogue and store settings. Successful checkout deducts stock and removes purchased quantities from the signed-in cart. An optional `Idempotency-Key` with 16–100 URL-safe characters can be reused to retry the same checkout. Generate a fresh random key for a new checkout. A successful response includes `id`, `orderNumber`, `status`, delivery/contact fields, `subtotal`, `deliveryCharge`, `total`, `whatsappUrl`, `createdAt`, and persisted `items`. The URL opens a WhatsApp draft and does not send a message or record payment.
 
 ## Admin routes
 
@@ -270,5 +270,5 @@ curl -X POST http://localhost:5000/api/admin/images \
 | TRUST_PROXY_HOPS                         | Optional exact number of trusted reverse proxy hops                                     |
 | CORS_ORIGIN                              | Comma-separated frontend origins. Production requires explicit HTTPS origins.           |
 | ADMIN_EMAIL, ADMIN_PASSWORD, ADMIN_NAME  | Initial admin provisioning                                                              |
-| WHATSAPP_NUMBER                          | Fallback store WhatsApp number                                                          |
+| WHATSAPP_STORE_NUMBER                    | Approved international WhatsApp recipient. Overrides the store setting; legacy WHATSAPP_NUMBER is a fallback.                                                          |
 | IMAGE_PUBLIC_BASE_URL                    | Optional externally visible base URL for the MySQL-backed upload route                   |

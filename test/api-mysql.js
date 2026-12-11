@@ -56,7 +56,8 @@ async function main() {
     assert.equal(admin.user.role, 'admin');
     const registration = { name: 'Integration Customer', email, phone: phone(), password };
     const registered = await request('POST', '/api/v1/auth/register', 201, {
-      ...registration, role: 'admin',
+      ...registration,
+      role: 'admin',
     });
     assert.equal(registered.user.role, 'customer');
     assert.equal(registered.user.phone, registration.phone);
@@ -65,32 +66,52 @@ async function main() {
       assert.ok(setCookie.includes(attribute));
     assert.equal(Object.hasOwn(registered, 'refreshToken'), false);
     const originalCookie = setCookie.split(';')[0];
-    const rotated = await request('POST', '/api/auth/refresh', 200, {}, null, { cookie: originalCookie });
+    const rotated = await request('POST', '/api/auth/refresh', 200, {}, null, {
+      cookie: originalCookie,
+    });
     const rotatedCookie = setCookie.split(';')[0];
     assert.notEqual(rotatedCookie, originalCookie);
     assert.equal(rotated.user.id, registered.user.id);
     await request('POST', '/api/auth/refresh', 401, {}, null, { cookie: originalCookie });
     await request('POST', '/api/auth/register', 409, { ...registration, phone: phone() });
-    await request('POST', '/api/auth/register', 409, { ...registration, email: 'duplicate-' + email });
+    await request('POST', '/api/auth/register', 409, {
+      ...registration,
+      email: 'duplicate-' + email,
+    });
 
     const second = await request('POST', '/api/auth/register', 201, {
-      ...registration, email: 'second-' + randomUUID() + '@example.org', phone: phone(),
+      ...registration,
+      email: 'second-' + randomUUID() + '@example.org',
+      phone: phone(),
     });
     const secondCookie = setCookie.split(';')[0];
     assert.notEqual(second.user.id, registered.user.id);
     await request('GET', '/api/auth/profile', 200, null, rotated.accessToken);
-    const updated = await request('PATCH', '/api/auth/profile', 200, { name: 'Updated Customer' }, rotated.accessToken);
+    const updated = await request(
+      'PATCH',
+      '/api/auth/profile',
+      200,
+      { name: 'Updated Customer' },
+      rotated.accessToken,
+    );
     assert.equal(updated.name, 'Updated Customer');
-    await request('POST', '/api/auth/logout', 204, {}, rotated.accessToken, { cookie: rotatedCookie });
+    await request('POST', '/api/auth/logout', 204, {}, rotated.accessToken, {
+      cookie: rotatedCookie,
+    });
     assert.ok(setCookie.includes('Expires=Thu, 01 Jan 1970'));
     await request('GET', '/api/auth/profile', 401, null, rotated.accessToken);
     await request('POST', '/api/auth/refresh', 401, {}, null, { cookie: rotatedCookie });
-    const otherSession = await request('POST', '/api/auth/refresh', 200, {}, null, { cookie: secondCookie });
+    const otherSession = await request('POST', '/api/auth/refresh', 200, {}, null, {
+      cookie: secondCookie,
+    });
     assert.equal(otherSession.user.id, second.user.id);
     await request('POST', '/api/auth/logout', 204, {}, otherSession.accessToken);
     await request('GET', '/api/auth/profile', 401, null, otherSession.accessToken);
 
-    const customer = await request('POST', '/api/auth/login', 200, { identifier: registration.phone, password });
+    const customer = await request('POST', '/api/auth/login', 200, {
+      identifier: registration.phone,
+      password,
+    });
     assert.equal(customer.user.id, registered.user.id);
     assert.equal(customer.user.name, 'Updated Customer');
     const a = admin.accessToken;
@@ -173,9 +194,26 @@ async function main() {
     };
     const headers = { ...guest, 'idempotency-key': randomUUID() };
     await request('POST', '/api/orders', 401, checkout, null, headers);
+    delete process.env.WHATSAPP_STORE_NUMBER;
+    delete process.env.WHATSAPP_NUMBER;
+    await pool.execute(
+      "UPDATE store_settings SET setting_value='' WHERE setting_key='whatsapp_number'",
+    );
+    for (const recipient of ['', 'invalid-recipient']) {
+      process.env.WHATSAPP_STORE_NUMBER = recipient;
+      await request('POST', '/api/orders', 503, checkout, c, headers);
+      assert.equal((await request('GET', '/api/cart', 200, null, c)).itemCount, 2);
+      assert.equal((await request('GET', '/api/orders/history', 200, null, c)).length, 0);
+      const [[{ stock }]] = await pool.execute('SELECT stock FROM products WHERE id=?', [
+        product.id,
+      ]);
+      assert.equal(stock, 4);
+    }
+    // A reserved fictional North American number used only by the disposable test.
+    process.env.WHATSAPP_STORE_NUMBER = '+12025550100';
     const order = await request('POST', '/api/orders', 201, checkout, c, headers);
     assert.equal(order.total, 28.25);
-    assert.match(order.whatsappUrl, /^https:\/\/wa\.me\/919876543210\?text=/);
+    assert.match(order.whatsappUrl, /^https:\/\/wa\.me\/12025550100\?text=/);
     assert.equal((await request('POST', '/api/orders', 201, checkout, c, headers)).id, order.id);
     assert.equal((await request('GET', '/api/cart', 200, null, c)).itemCount, 0);
     assert.equal(
@@ -230,6 +268,10 @@ async function main() {
 }
 
 main().catch((error) => {
-  console.error('MySQL integration failed:', error.message, error.stack?.split('\n').find((line) => line.includes('api-mysql.js:')));
+  console.error(
+    'MySQL integration failed:',
+    error.message,
+    error.stack?.split('\n').find((line) => line.includes('api-mysql.js:')),
+  );
   process.exitCode = 1;
 });

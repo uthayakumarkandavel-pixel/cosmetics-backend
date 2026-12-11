@@ -5,6 +5,9 @@ const { addItem } = require('../src/services/cartService');
 const { createOrder, updateStatus } = require('../src/services/orderService');
 const { updateProduct } = require('../src/services/adminCatalogService');
 
+delete process.env.WHATSAPP_STORE_NUMBER;
+delete process.env.WHATSAPP_NUMBER;
+
 function mockConnection(t, statements) {
   const pending = [...statements];
   const connection = {
@@ -80,8 +83,33 @@ test('cart add rolls back when combined variants exceed shared stock', async (t)
   assert.equal(connection.commit.mock.callCount(), 0);
 });
 
+for (const [label, number] of [
+  ['missing', ''],
+  ['invalid', 'bad-recipient'],
+]) {
+  test('checkout refuses a ' + label + ' recipient before making changes', async (t) => {
+    const connection = mockConnection(t, [
+      [/FROM store_settings/, [{ setting_key: 'whatsapp_number', setting_value: number }]],
+    ]);
+    await assert.rejects(
+      createOrder(null, { items: [{ productId: 10, variantId: 'default', quantity: 1 }] }),
+      { statusCode: 503 },
+    );
+    assert.equal(connection.rollback.mock.callCount(), 1);
+    assert.equal(connection.commit.mock.callCount(), 0);
+  });
+}
+
 test('checkout computes authoritative totals and deducts stock inside the transaction', async (t) => {
   const connection = mockConnection(t, [
+    [
+      /FROM store_settings/,
+      [
+        { setting_key: 'delivery_charge', setting_value: '3.25' },
+        { setting_key: 'free_delivery_minimum', setting_value: '1000' },
+        { setting_key: 'whatsapp_number', setting_value: '919876543210' },
+      ],
+    ],
     [/INSERT INTO orders/, { insertId: 3 }],
     [
       /FROM products p/,
@@ -96,14 +124,6 @@ test('checkout computes authoritative totals and deducts stock inside the transa
           priceDelta: 2.3,
           available: 1,
         },
-      ],
-    ],
-    [
-      /FROM store_settings/,
-      [
-        { setting_key: 'delivery_charge', setting_value: '3.25' },
-        { setting_key: 'free_delivery_minimum', setting_value: '1000' },
-        { setting_key: 'whatsapp_number', setting_value: '919876543210' },
       ],
     ],
     [

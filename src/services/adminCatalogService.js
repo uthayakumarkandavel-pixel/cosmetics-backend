@@ -1,7 +1,7 @@
 const { pool } = require('../config/database');
 const { transaction, fail } = require('./transaction');
 const { hydrateProducts } = require('./catalogService');
-const { findAsset, managedFilename, publicBase } = require('./imageStorage');
+const { findAsset, managedFilename } = require('./imageStorage');
 
 async function validateCategory(connection, categoryId, subcategoryId) {
   const [categories] = await connection.execute('SELECT id FROM categories WHERE id=? LIMIT 1', [
@@ -97,7 +97,7 @@ async function saveImages(connection, id, images) {
     } else {
       const asset = await findAsset(connection, filename);
       if (!asset) fail(422, 'Product image must reference an existing upload');
-      requested.push({ ...image, url: `${publicBase}/${filename}`, assetId: asset.id });
+      requested.push({ ...image, url: `/uploads/${filename}`, assetId: asset.id });
     }
   }
   const urls = new Set(requested.map((image) => image.url));
@@ -108,16 +108,19 @@ async function saveImages(connection, id, images) {
     [id],
   );
   const remaining = new Set(existing);
+  const identities = new Map(
+    existing.map((entry) => {
+      const filename = entry.url ? managedFilename(entry.url) : null;
+      return [entry, filename ? '/uploads/' + filename : entry.url];
+    }),
+  );
   for (const [index, image] of requested.entries()) {
     urls.delete(image.url);
-    const row =
-      [...remaining].find((entry) => entry.url === image.url) ??
-      [...remaining].find((entry) => !urls.has(entry.url));
+    const matching = [...remaining].find((entry) => identities.get(entry) === image.url);
+    const row = matching ?? [...remaining].find((entry) => !urls.has(identities.get(entry)));
     const altText = Object.hasOwn(image, 'altText')
       ? image.altText || null
-      : row?.url === image.url
-        ? row.alt_text
-        : null;
+      : (matching?.alt_text ?? null);
     if (row) {
       await connection.execute(
         'UPDATE product_images SET url=?,alt_text=?,sort_order=?,asset_id=? WHERE id=?',

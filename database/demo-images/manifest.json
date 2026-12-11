@@ -1,0 +1,136 @@
+{
+  "assets": {
+    "00e62d09-7992-4079-8ecf-a62e08eb261d.webp": "8e01c02b87732ecfd57b664cc01c3b33435d99381146b03f32eedafd5d281e82",
+    "27559249-90ad-44f1-bfb1-10ddc63e98e5.webp": "eb8bd6ccf146e3d81885d3fb65e34ed777ba1dcc5d3921866241c085bcdf8751",
+    "3de13078-3405-4f62-b567-8b2bd98a9bb7.webp": "531201b6cb964eeeecfdb8c4423fa54ddcfd8ecdb270100c7071fa3617f11196",
+    "4f06e95d-9315-4e34-bfdd-f489cbc92f8a.webp": "839d2101acef3d06302dfcd82e8750ba8f49238c52c236b53ad493da7efa1847",
+    "57776c1f-e95e-4ea2-b9ca-27596d80048d.webp": "8d69bcbac2ae0415ac11ef5e3b9ecdd8255ff4ca83c20d724d6db08a3299cab8",
+    "69f0f7cf-abba-41a0-940f-162e2269edd1.webp": "706298358cb03ce5a4bb09d499a656f5da2fcce508fd74496dcc8e793da55501",
+    "769810e2-0a8a-4216-aa48-e9be20f4723d.webp": "8105bc22a84337995ad8e06830b86766531a7ad4d5019a19e1b978bc0cbeab08",
+    "7902fac8-de63-43b0-80ee-cdaa6594c955.webp": "2931596e78d4d2b269fab9bc51e7af589094c8d568b287de2b6b5628131180ec",
+    "94f8254e-2e8e-47f6-8e64-ca49d444f0b9.webp": "0961e68799023fdf4d879f27be1e043a4fe5b5ee0b5538c14985872c93653cfb",
+    "97899e14-4eb2-4f3b-be8b-a7720dcbd909.webp": "d4b1c3d44eadd5da5ab7414789ba580e1f58c5dca40b332fcba2791f75f72f69",
+    "9d3f6907-7898-436d-821f-4ae8ad0dd6ae.webp": "98b5706e52d05b594aaeaa1e357c5dd9fe3e5f79292d2128c82943bc448caac6",
+    "a1db7f20-0bf5-4b87-9ad7-547f3a724609.webp": "33de8e7fe1a1d38c30b35daa2df7c063ab33d220c02c89909d9bab310bfc6f19",
+    "b9b967b7-0c18-4a7e-a22f-f83faf0ad3f5.webp": "fc57b3a87957451489c4dd4454321adefc856064ea2de6c0fc25c104f771d04c",
+    "c6ce2fb9-fc97-41ad-b5dc-90be71ad292b.webp": "4fb61102ee6172e482c84c0dd9d25557a3d1b9dbb0a9162788a5117d85046ccb",
+    "c822c1a5-1978-446f-9122-e672505b0ae6.webp": "f89cbef0713427f94c97f5baec7833e9d259edf13049180692701444a31c0585",
+    "d7cc34e4-93a6-49db-8c15-acf8faa745de.webp": "f924139de63d15debfb5709cfa4052811d16bfb764b7d5662c421919dd21d307",
+    "df8fe25a-3c7e-4ba4-95e6-695644a181ef.webp": "c595b6b4f7156888ddb586721bc0c65136db37058dd29e67afef929a0f5df7f8",
+    "f4ea324a-6e98-45f9-8f7e-7324d3d5ac0c.webp": "c391a786af3641f81f8f949a087293e03fb5e11124178902ac8a0b6f0bc504fb",
+    "f87819ac-a00e-425e-8c5e-491620149781.webp": "98d1e19659ce05493d84e64ad4c78b4b116470443d05e0b57d5d5d834d75ae46",
+    "fb1bfff4-4710-4cf2-b877-abaa5abcfccd.webp": "6b63390bdaa6e148d696e218bf86a0e90bfd67f2424bc6ca3d48125fa1466b5b"
+  },
+  "products": [
+    {
+      "key": "daily-glow-serum",
+      "order": 1,
+      "demo": true,
+      "alt": "Daily Glow Serum",
+      "image": "97899e14-4eb2-4f3b-be8b-a7720dcbd909.webp"
+    },
+    {
+      "key": "everyday-brush-set",
+      "order": 1,
+      "demo": true,
+      "alt": "Everyday Brush Set",
+      "image": "f4ea324a-6e98-45f9-8f7e-7324d3d5ac0c.webp"
+    },
+    {
+      "key": "hydra-face-cream",
+      "order": 1,
+      "demo": true,
+      "alt": "Hydra Face Cream",
+      "image": "d7cc34e4-93a6-49db-8c15-acf8faa745de.webp"
+    },
+    {
+      "key": "silk-touch-blush",
+      "order": 1,
+      "demo": true,
+      "alt": "Silk Touch Blush",
+      "image": "fb1bfff4-4710-4cf2-b877-abaa5abcfccd.webp"
+    },
+    {
+      "key": "soft-bloom-mist",
+      "order": 1,
+      "demo": true,
+      "alt": "Soft Bloom Mist",
+      "image": "4f06e95d-9315-4e34-bfdd-f489cbc92f8a.webp"
+    },
+    {
+      "key": "velvet-matte-lipstick",
+      "order": 1,
+      "demo": true,
+      "alt": "Velvet Matte Lipstick",
+      "image": "9d3f6907-7898-436d-821f-4ae8ad0dd6ae.webp"
+    }
+  ],
+  "categories": [
+    {
+      "key": "makeup",
+      "image": "b9b967b7-0c18-4a7e-a22f-f83faf0ad3f5.webp"
+    },
+    {
+      "key": "skincare",
+      "image": "00e62d09-7992-4079-8ecf-a62e08eb261d.webp"
+    },
+    {
+      "key": "fragrance",
+      "image": "3de13078-3405-4f62-b567-8b2bd98a9bb7.webp"
+    },
+    {
+      "key": "tools",
+      "image": "769810e2-0a8a-4216-aa48-e9be20f4723d.webp"
+    }
+  ],
+  "concerns": [
+    {
+      "key": "everyday-colour",
+      "image": "f87819ac-a00e-425e-8c5e-491620149781.webp"
+    },
+    {
+      "key": "dullness",
+      "image": "7902fac8-de63-43b0-80ee-cdaa6594c955.webp"
+    },
+    {
+      "key": "dryness",
+      "image": "27559249-90ad-44f1-bfb1-10ddc63e98e5.webp"
+    },
+    {
+      "key": "natural-finish",
+      "image": "69f0f7cf-abba-41a0-940f-162e2269edd1.webp"
+    },
+    {
+      "key": "sensitive-skin",
+      "image": "df8fe25a-3c7e-4ba4-95e6-695644a181ef.webp"
+    },
+    {
+      "key": "fresh-scent",
+      "image": "94f8254e-2e8e-47f6-8e64-ca49d444f0b9.webp"
+    },
+    {
+      "key": "application",
+      "image": "c822c1a5-1978-446f-9122-e672505b0ae6.webp"
+    }
+  ],
+  "banners": [
+    {
+      "key": "Beauty in your own way",
+      "image": "a1db7f20-0bf5-4b87-9ad7-547f3a724609.webp"
+    },
+    {
+      "key": "Build your daily ritual",
+      "image": "57776c1f-e95e-4ea2-b9ca-27596d80048d.webp"
+    }
+  ],
+  "promotion": [
+    {
+      "key": "demo_homepage_promo_image",
+      "image": "c6ce2fb9-fc97-41ad-b5dc-90be71ad292b.webp"
+    },
+    {
+      "key": "demo_homepage_promo_product",
+      "image": "velvet-matte-lipstick"
+    }
+  ]
+}

@@ -5,6 +5,7 @@ const mysql = require('mysql2/promise');
 const bcrypt = require('bcrypt');
 const { databaseEnv, adminEnv } = require('../src/config/env');
 const { connectionOptions } = require('../src/config/mysqlOptions');
+const { importDemoImages } = require('./import-demo-images');
 
 async function runFile(connection, file) {
   const sql = fs.readFileSync(path.join(__dirname, '..', 'database', file), 'utf8');
@@ -87,6 +88,7 @@ async function main() {
           'SELECT EXISTS(SELECT 1 FROM products) OR EXISTS(SELECT 1 FROM categories) OR EXISTS(SELECT 1 FROM orders) AS populated',
         );
         if (!existing.populated) await runFile(connection, 'seed.sql');
+        await importDemoImages(connection);
         await connection.commit();
       } catch (error) {
         await connection.rollback();
